@@ -6,36 +6,25 @@
 'use strict';
 
 /* ------------------------------------------------------------
-   SUPABASE_CONFIG — Step 3
-   ------------------------------------------------------------
-   The whole UI talks to `dataService` below, never to storage
-   directly. To migrate, set these values, create the table, then
-   swap the localStorage internals of each dataService method for
-   Supabase calls (examples in the comments at the bottom).
-
-   Suggested table: appointments
-     id uuid primary key default gen_random_uuid()
-     reference text unique not null
-     appointment_date date not null
-     appointment_time time not null
-     consultation_id text not null
-     consultation_label text not null
-     price integer not null
-     patient_name text not null
-     patient_age integer not null
-     phone text not null
-     visit_type text not null
-     note text
-     status text not null default 'confirmed'
-     created_at timestamptz not null default now()
-     unique (appointment_date, appointment_time)
+   Supabase config + client
    ------------------------------------------------------------ */
-const SUPABASE_CONFIG = {
-  url: '',                 // e.g. 'https://your-project.supabase.co'
-  anonKey: '',             // public anon key (keep RLS enabled)
-  table: 'appointments',
-  configured: false,       // true once the Supabase client is wired in Step 3
+const SUPABASE_CONFIG = window.SUPABASE_CONFIG || {
+  url: '',
+  anonKey: '',
+  admin: { name: 'wissal', email: 'wissal@cabinet-sante-dz.local' }
 };
+
+const SUPABASE = (() => {
+  if (!window.supabase || !SUPABASE_CONFIG.url || !SUPABASE_CONFIG.anonKey) return null;
+  return window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+      storâgeKey: 'csdz-admin-auth'
+    }
+  });
+})();
 
 /* ------------------------------------------------------------
    Clinic data
@@ -50,7 +39,7 @@ const CLINIC = {
 
 const CONSULTATIONS = [
   {
-    id: 'general',
+    id: âgeneral',
     label: 'Consultation Générale',
     short: 'Consultation générale',
     description: 'Bilan, symptômes & ordonnance',
@@ -125,12 +114,12 @@ function startOfDay(date = new Date()) {
 
 function addDays(date, amount) {
   const d = new Date(date);
-  d.setDate(d.getDate() + amount);
+  d.setDate(dâgetDate() + amount);
   return d;
 }
 
 function toISODate(date) {
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+  return `${dateâgetFullYear()}-${pad2(dateâgetMonth() + 1)}-${pad2(dateâgetDate())}`;
 }
 
 function parseISODate(iso) {
@@ -143,7 +132,7 @@ function isSameDate(a, b) {
 }
 
 function isClosedDay(date) {
-  return date.getDay() === CLINIC.closingDay;
+  return dateâgetDay() === CLINIC.closingDay;
 }
 
 function minutesToTime(minutes) {
@@ -172,7 +161,7 @@ function capitalize(text) {
 }
 
 function formatDateShort(date) {
-  return `${capitalize(WEEKDAY_SHORT.format(date))} ${pad2(date.getDate())} ${MONTH_SHORT.format(date)}`;
+  return `${capitalize(WEEKDAY_SHORT.format(date))} ${pad2(dateâgetDate())} ${MONTH_SHORT.format(date)}`;
 }
 
 function formatDateLong(date) {
@@ -234,31 +223,31 @@ function visitLabel(visitType) {
 
 /* ------------------------------------------------------------
    dataService — the only place that reads/writes appointments.
-   Currently localStorage-backed; Supabase-ready (see config above).
+   Currently localStorâge-backed; Supabase-ready (see config above).
    ------------------------------------------------------------ */
 
 let storeReady = null;
 
 function readAppointments() {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorâgeâgetItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
   } catch (error) {
-    console.warn('[Cabinet Santé DZ] Storage read failed.', error);
+    console.warn('[Cabinet Santé DZ] Storâge read failed.', error);
     return [];
   }
 }
 
 function writeAppointments(appointments) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appointments));
+  window.localStorâge.setItem(STORAGE_KEY, JSON.stringify(appointments));
 }
 
 function ensureStore() {
   if (!storeReady) {
     storeReady = Promise.resolve().then(() => {
-      if (DEMO_SEED && window.localStorage.getItem(STORAGE_KEY) === null) {
+      if (DEMO_SEED && window.localStorâgeâgetItem(STORAGE_KEY) === null) {
         writeAppointments(buildSeedAppointments());
       }
     });
@@ -266,7 +255,7 @@ function ensureStore() {
   return storeReady;
 }
 
-function generateReference(appointments) {
+functionâgenerateReference(appointments) {
   const used = new Set(appointments.map((item) => item.reference));
   for (let attempt = 0; attempt < 400; attempt += 1) {
     const candidate = `RDV-${Math.floor(100 + Math.random() * 900)}`;
@@ -281,17 +270,17 @@ function buildSeedAppointments() {
   const seeded = [];
   const usedSlots = new Set();
   const now = new Date();
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const nowMinutes = nowâgetHours() * 60 + nowâgetMinutes();
 
-  const addSeed = (date, minute, patientName, age, visitType = 'first') => {
+  const addSeed = (date, minute, patientName, âge, visitType = 'first') => {
     const dateISO = toISODate(date);
     const time = minutesToTime(minute);
     const key = `${dateISO}|${time}`;
     if (usedSlots.has(key)) return;
     usedSlots.add(key);
 
-    const consultation = visitType === 'followup' ? consultationById('suivi') : consultationById('general');
-    const reference = generateReference(seeded);
+    const consultation = visitType === 'followup' ? consultationById('suivi') : consultationById(âgeneral');
+    const reference =âgenerateReference(seeded);
 
     seeded.push({
       id: makeId(),
@@ -304,7 +293,7 @@ function buildSeedAppointments() {
       price: consultation.price,
       duration: consultation.duration,
       patientName,
-      age,
+      âge,
       phone: '05' + String(50000000 + Math.floor(Math.random() * 9999999)).slice(-8),
       visitType,
       note: '',
@@ -324,7 +313,7 @@ function buildSeedAppointments() {
     }
   }
 
-  // Two upcoming open days with existing reservations.
+  // Two upcoming open days with existing réservétions.
   let openDaysSeeded = 0;
   for (let offset = 1; offset < DATE_WINDOW && openDaysSeeded < 2; offset += 1) {
     const day = addDays(now, offset);
@@ -337,37 +326,100 @@ function buildSeedAppointments() {
   return seeded;
 }
 
+function mapConsultationRow(row) {
+  return {
+    id: row.id,
+    label: row.name,
+    short: row.name,
+    description: row.description || '',
+    price: Number(row.fee_dzd),
+    duration: Number(row.duration_minutes || 20),
+    icon: row.icon_name || 'stethoscope',
+  };
+}
+
+function mapAppointmentRow(row) {
+  return {
+    id: row.id,
+    reference: row.rdv_code,
+    date: row.appointment_date,
+    time: row.time_slot,
+    slotMinutes: timeToMinutes(row.time_slot),
+    consultationLabel: row.consultation_name,
+    price: Number(row.fee_dzd),
+    duration: 20,
+    patientName: row.patient_name,
+    âge: row.patient_âge,
+    phone: row.patient_phone,
+    visitType: row.is_first_visit ? 'first' : 'followup',
+    note: row.note || '',
+    status: row.status,
+    createdAt: row.created_at,
+  };
+}
+
+async functionâgenerateUniqueRdvCode() {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const code = `RDV-${Math.floor(100 + Math.random() * 900)}`;
+    const { data, error } = await SUPABASE
+      .from('clinic_appointments')
+      .select('id')
+      .eq('rdv_code', code)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return code;
+  }
+  return `RDV-${Date.now().toString().slice(-4)}`;
+}
+
 const dataService = {
-  async getConsultations() {
-    consultationCatalog = CONSULTATIONS.map((item) => ({ ...item }));
+  asyncâgetConsultations() {
+    if (!SUPABASE) {
+      consultationCatalog = CONSULTATIONS.map((item) => ({ ...item }));
+      return consultationCatalog;
+    }
+    const { data, error } = await SUPABASE
+      .from('consultation_types')
+      .select('id, name, fee_dzd, duration_minutes, icon_name, is_active')
+      .eq('is_active', true)
+      .order('fee_dzd', { ascending: false });
+    if (error) throw error;
+    consultationCatalog = (data || []).map(mapConsultationRow);
     return consultationCatalog.map((item) => ({ ...item }));
   },
 
-  async getBookedSlots(dateISO) {
-    await ensureStore();
-    const appointments = readAppointments();
-    return appointments
-      .filter((item) => item.date === dateISO && item.status === 'confirmed')
-      .map((item) => item.time);
+  asyncâgetBookedSlots(dateISO) {
+    if (!SUPABASE) {
+      await ensureStore();
+      const appointments = readAppointments();
+      return appointments
+        .filter((item) => item.date === dateISO && (item.status === 'confirmed' || item.status === 'scheduled' || item.status === 'checked_in'))
+        .map((item) => item.time);
+    }
+    const { data, error } = await SUPABASE
+      .from('clinic_appointments')
+      .select('time_slot')
+      .eq('appointment_date', dateISO)
+      .neq('status', 'cancelled');
+    if (error) throw error;
+    return (data || []).map((row) => row.time_slot);
   },
 
   async createAppointment(input) {
-    await ensureStore();
-
     if (!input || !input.consultationId) {
-      throw new Error('Veuillez sélectionner un motif de consultation.');
+      throw new Error('Veuillez s?lectionner un motif de consultation.');
     }
     const consultation = consultationById(input.consultationId);
     if (!consultation) {
-      throw new Error('Ce motif de consultation n’est pas disponible.');
+      throw new Error('Ce motif de consultation n\'est pas disponible.');
     }
     if (!input.date || !input.time) {
       throw new Error('Veuillez choisir une date et un créneau.');
     }
 
     const date = parseISODate(input.date);
-    if (Number.isNaN(date.getTime()) || isClosedDay(date)) {
-      throw new Error('Le cabinet est fermé à cette date.');
+    if (Number.isNaN(dateâgetTime()) || isClosedDay(date)) {
+      throw new Error('Le cabinet est fermé ? cette date.');
     }
     if (!ALL_SLOTS.includes(timeToMinutes(input.time))) {
       throw new Error('Ce créneau ne fait pas partie des horaires du cabinet.');
@@ -375,85 +427,98 @@ const dataService = {
 
     const now = new Date();
     if (date < startOfDay(now)) {
-      throw new Error('Cette date est déjà passée. Choisissez un jour à venir.');
+      throw new Error('Cette date est déjàpassée. Choisissez un jour ? venir.');
     }
     if (
       isSameDate(date, now) &&
-      timeToMinutes(input.time) <= now.getHours() * 60 + now.getMinutes()
+      timeToMinutes(input.time) <= nowâgetHours() * 60 + nowâgetMinutes()
     ) {
-      throw new Error('Ce créneau est déjà passé. Choisissez une heure à venir.');
+      throw new Error('Ce créneau est déjàpassé. Choisissez une heure ? venir.');
     }
 
     const name = String(input.patientName || '').trim();
-    const age = Number(input.patientAge);
+    const âge = Number(input.patientâge);
     const phone = phoneDigits(input.phone);
     if (name.length < 3) throw new Error('Veuillez saisir le nom complet du patient.');
-    if (!Number.isInteger(age) || age < 0 || age > 120) throw new Error('Veuillez saisir un âge valide.');
-    if (!isValidPhone(phone)) throw new Error('Veuillez saisir un numéro mobile algérien valide.');
+    if (!Number.isIntâger(âge) || âge < 0 || âge > 120) throw new Error('Veuillez saisir un âge valide.');
+    if (!isValidPhone(phone)) throw new Error('Veuillez saisir un numéro mobile alg?rien valide.');
 
-    const appointments = readAppointments();
-    const conflict = appointments.some(
-      (item) =>
-        item.date === input.date &&
-        item.time === input.time &&
-        item.status === 'confirmed'
-    );
-    if (conflict) {
-      throw new Error('Ce créneau vient d’être réservé. Veuillez en choisir un autre.');
+    if (!SUPABASE) {
+      await ensureStore();
+      const appointments = readAppointments();
+      const conflict = appointments.some(
+        (item) => item.date === input.date && item.time === input.time && item.status !== 'cancelled'
+      );
+      if (conflict) throw new Error("Ce créneau vient d'?tre réservé. Veuillez en choisir un autre.");
+      const appointment = {
+        id: makeId(),
+        reference:âgenerateReference(appointments),
+        date: input.date,
+        time: input.time,
+        slotMinutes: timeToMinutes(input.time),
+        consultationId: consultation.id,
+        consultationLabel: consultation.label,
+        price: consultation.price,
+        duration: consultation.duration,
+        patientName: name,
+        âge,
+        phone,
+        visitType: input.visitType === 'followup' ? 'followup' : 'first',
+        note: String(input.note || '').trim().slice(0, 140),
+        status: 'scheduled',
+        createdAt: new Date().toISOString(),
+      };
+      appointments.push(appointment);
+      writeAppointments(appointments);
+      return { ...appointment };
     }
 
-    const appointment = {
-      id: makeId(),
-      reference: generateReference(appointments),
-      date: input.date,
-      time: input.time,
-      slotMinutes: timeToMinutes(input.time),
-      consultationId: consultation.id,
-      consultationLabel: consultation.label,
-      price: consultation.price,
-      duration: consultation.duration,
-      patientName: name,
-      age,
-      phone,
-      visitType: input.visitType === 'followup' ? 'followup' : 'first',
-      note: String(input.note || '').trim().slice(0, 140),
-      status: 'confirmed',
-      createdAt: new Date().toISOString(),
+    const rdvCode = awaitâgenerateUniqueRdvCode();
+    const payload = {
+      rdv_code: rdvCode,
+      patient_name: name,
+      patient_âge: âge,
+      patient_phone: phone,
+      is_first_visit: input.visitType !== 'followup',
+      consultation_name: consultation.label,
+      fee_dzd: consultation.price,
+      appointment_date: input.date,
+      time_slot: input.time,
+      note: String(input.note || '').trim().slice(0, 140) || null,
+      status: 'scheduled',
     };
 
-    appointments.push(appointment);
-    writeAppointments(appointments);
-    return { ...appointment };
+    const { data, error } = await SUPABASE
+      .from('clinic_appointments')
+      .insert(payload)
+      .select('*')
+      .single();
+
+    if (error) {
+      if (error.code === '23505') {
+        throw new Error("Ce créneau vient d'?tre réservé. Veuillez en choisir un autre.");
+      }
+      throw error;
+    }
+
+    return mapAppointmentRow(data);
   },
 
   async lookupRdv(reference) {
-    await ensureStore();
     const code = String(reference || '').trim().toUpperCase();
     if (!code) return null;
-    return readAppointments().find((item) => item.reference === code) || null;
+    if (!SUPABASE) {
+      await ensureStore();
+      return readAppointments().find((item) => item.reference === code) || null;
+    }
+    const { data, error } = await SUPABASE
+      .from('clinic_appointments')
+      .select('*')
+      .eq('rdv_code', code)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? mapAppointmentRow(data) : null;
   },
-
-  /* Step 3 — Supabase examples:
-     getBookedSlots:
-       const { data, error } = await supabase
-         .from(SUPABASE_CONFIG.table)
-         .select('appointment_time')
-         .eq('appointment_date', dateISO)
-         .eq('status', 'confirmed');
-     createAppointment:
-       const { data, error } = await supabase
-         .from(SUPABASE_CONFIG.table)
-         .insert({ reference, appointment_date: input.date, ... })
-         .select()
-         .single();
-       (the unique date/time constraint prevents double booking)
-     lookupRdv:
-       const { data } = await supabase
-         .from(SUPABASE_CONFIG.table)
-         .select('*')
-         .eq('reference', code)
-         .maybeSingle();
-  */
 };
 
 /* ------------------------------------------------------------
@@ -478,44 +543,44 @@ const state = {
 };
 
 const els = {
-  typeGrid: document.getElementById('typeGrid'),
-  dateStrip: document.getElementById('dateStrip'),
-  slotGrid: document.getElementById('slotGrid'),
-  slotNote: document.getElementById('slotNote'),
-  morningCount: document.getElementById('morningCount'),
-  afternoonCount: document.getElementById('afternoonCount'),
-  patientName: document.getElementById('patientName'),
-  patientAge: document.getElementById('patientAge'),
-  patientPhone: document.getElementById('patientPhone'),
-  patientNote: document.getElementById('patientNote'),
-  nameError: document.getElementById('patientNameError'),
-  ageError: document.getElementById('patientAgeError'),
-  phoneError: document.getElementById('patientPhoneError'),
-  noteCount: document.getElementById('noteCount'),
-  sumType: document.getElementById('sumType'),
-  sumDate: document.getElementById('sumDate'),
-  sumTime: document.getElementById('sumTime'),
-  sumPatient: document.getElementById('sumPatient'),
-  sumTotal: document.getElementById('sumTotal'),
-  confirmBtn: document.getElementById('confirmBtn'),
+  typeGrid: documentâgetElementById('typeGrid'),
+  dateStrip: documentâgetElementById('dateStrip'),
+  slotGrid: documentâgetElementById('slotGrid'),
+  slotNote: documentâgetElementById('slotNote'),
+  morningCount: documentâgetElementById('morningCount'),
+  afternoonCount: documentâgetElementById('afternoonCount'),
+  patientName: documentâgetElementById('patientName'),
+  patientâge: documentâgetElementById('patientâge'),
+  patientPhone: documentâgetElementById('patientPhone'),
+  patientNote: documentâgetElementById('patientNote'),
+  nameError: documentâgetElementById('patientNameError'),
+  âgeError: documentâgetElementById('patientâgeError'),
+  phoneError: documentâgetElementById('patientPhoneError'),
+  noteCount: documentâgetElementById('noteCount'),
+  sumType: documentâgetElementById('sumType'),
+  sumDate: documentâgetElementById('sumDate'),
+  sumTime: documentâgetElementById('sumTime'),
+  sumPatient: documentâgetElementById('sumPatient'),
+  sumTotal: documentâgetElementById('sumTotal'),
+  confirmBtn: documentâgetElementById('confirmBtn'),
   confirmLabel: null,
-  stepType: document.getElementById('stepType'),
-  stepSchedule: document.getElementById('stepSchedule'),
-  stepPatient: document.getElementById('stepPatient'),
-  lastBookingBanner: document.getElementById('lastBookingBanner'),
-  lastBookingCode: document.getElementById('lastBookingCode'),
-  lastBookingView: document.getElementById('lastBookingView'),
-  lookupForm: document.getElementById('lookupForm'),
-  lookupCode: document.getElementById('lookupCode'),
-  lookupError: document.getElementById('lookupError'),
-  lookupResult: document.getElementById('lookupResult'),
-  slipOverlay: document.getElementById('slipOverlay'),
-  slipInner: document.getElementById('slipInner'),
-  closeSlip: document.getElementById('closeSlip'),
-  printSlip: document.getElementById('printSlip'),
-  toast: document.getElementById('toast'),
-  clinicStatusDot: document.getElementById('clinicStatusDot'),
-  clinicStatusText: document.getElementById('clinicStatusText'),
+  stepType: documentâgetElementById('stepType'),
+  stepSchedule: documentâgetElementById('stepSchedule'),
+  stepPatient: documentâgetElementById('stepPatient'),
+  lastBookingBanner: documentâgetElementById('lastBookingBanner'),
+  lastBookingCode: documentâgetElementById('lastBookingCode'),
+  lastBookingView: documentâgetElementById('lastBookingView'),
+  lookupForm: documentâgetElementById('lookupForm'),
+  lookupCode: documentâgetElementById('lookupCode'),
+  lookupError: documentâgetElementById('lookupError'),
+  lookupResult: documentâgetElementById('lookupResult'),
+  slipOverlay: documentâgetElementById('slipOverlay'),
+  slipInner: documentâgetElementById('slipInner'),
+  closeSlip: documentâgetElementById('closeSlip'),
+  printSlip: documentâgetElementById('printSlip'),
+  toast: documentâgetElementById('toast'),
+  clinicStatusDot: documentâgetElementById('clinicStatusDot'),
+  clinicStatusText: documentâgetElementById('clinicStatusText'),
 };
 
 els.confirmLabel = els.confirmBtn.querySelector('.btn-label');
@@ -526,11 +591,11 @@ function refreshIcons() {
   }
 }
 
-function showToast(message, tone = 'success') {
+function showToast(messâge, tone = 'success') {
   const toast = els.toast;
   const icon = tone === 'error' ? 'alert-circle' : 'check';
   toast.dataset.tone = tone;
-  toast.innerHTML = `<i data-lucide="${icon}"></i><span>${escapeHtml(message)}</span>`;
+  toast.innerHTML = `<i data-lucide="${icon}"></i><span>${escapeHtml(messâge)}</span>`;
   refreshIcons();
   window.clearTimeout(state.toastTimer);
   requestAnimationFrame(() => toast.classList.add('is-visible'));
@@ -539,9 +604,9 @@ function showToast(message, tone = 'success') {
   }, 3800);
 }
 
-function setLookupError(message) {
-  if (message) {
-    els.lookupError.textContent = message;
+function setLookupError(messâge) {
+  if (messâge) {
+    els.lookupError.textContent = messâge;
     els.lookupError.hidden = false;
   } else {
     els.lookupError.textContent = '';
@@ -566,7 +631,7 @@ function nextOpeningText(now) {
 
 function updateClinicStatus() {
   const now = new Date();
-  const minutes = now.getHours() * 60 + now.getMinutes();
+  const minutes = nowâgetHours() * 60 + nowâgetMinutes();
   let open = false;
   let text = '';
 
@@ -625,7 +690,7 @@ function selectType(typeId) {
 
 function hasFutureSlotsToday() {
   const now = new Date();
-  const minutes = now.getHours() * 60 + now.getMinutes();
+  const minutes = nowâgetHours() * 60 + nowâgetMinutes();
   return ALL_SLOTS.some((slot) => slot > minutes);
 }
 
@@ -643,7 +708,7 @@ function pickInitialDate() {
 function defaultPeriodFor(date) {
   if (!isSameDate(date, new Date())) return 'morning';
   const now = new Date();
-  const minutes = now.getHours() * 60 + now.getMinutes();
+  const minutes = nowâgetHours() * 60 + nowâgetMinutes();
   return MORNING_SLOTS.some((slot) => slot > minutes) ? 'morning' : 'afternoon';
 }
 
@@ -663,7 +728,7 @@ function renderDates() {
       <button type="button" class="${classes.join(' ')}" data-date="${iso}"
         ${closed ? 'disabled' : ''} aria-pressed="${selected}" aria-label="${escapeHtml(label)}">
         <span class="day-week">${escapeHtml(formatWeekdayShort(date))}</span>
-        <span class="day-num">${pad2(date.getDate())}</span>
+        <span class="day-num">${pad2(dateâgetDate())}</span>
         <span class="day-month">${closed ? 'Fermé' : escapeHtml(formatMonthShort(date))}</span>
       </button>
     `;
@@ -673,7 +738,7 @@ function renderDates() {
 function selectDate(iso) {
   if (iso === state.dateISO) return;
   const date = parseISODate(iso);
-  if (Number.isNaN(date.getTime()) || isClosedDay(date)) return;
+  if (Number.isNaN(dateâgetTime()) || isClosedDay(date)) return;
 
   state.dateISO = iso;
   state.slot = null;
@@ -702,7 +767,7 @@ function isSlotPast(minute) {
   if (date < today) return true;
   if (!isSameDate(date, today)) return false;
   const now = new Date();
-  return minute <= now.getHours() * 60 + now.getMinutes();
+  return minute <= nowâgetHours() * 60 + nowâgetMinutes();
 }
 
 function slotIsUnavailable(minute) {
@@ -801,13 +866,13 @@ async function loadSlots() {
   updateSummary();
 
   try {
-    const booked = await dataService.getBookedSlots(dateISO);
+    const booked = await dataServiceâgetBookedSlots(dateISO);
     if (token !== state.slotsToken) return;
     state.booked = new Set(booked);
   } catch (error) {
     if (token !== state.slotsToken) return;
     state.booked = new Set();
-    showToast('Impossible de charger les créneaux. Réessayez.', 'error');
+    showToast('Impossible de chaâger les créneaux. Réessayez.', 'error');
   } finally {
     if (token !== state.slotsToken) return;
     state.loadingSlots = false;
@@ -832,11 +897,11 @@ function nameIsValid() {
   return value.length >= 3 && /\p{L}/u.test(value);
 }
 
-function ageIsValid() {
-  const value = els.patientAge.value.trim();
+function âgeIsValid() {
+  const value = els.patientâge.value.trim();
   if (!/^\d{1,3}$/.test(value)) return false;
-  const age = Number(value);
-  return Number.isInteger(age) && age >= 0 && age <= 120;
+  const âge = Number(value);
+  return Number.isIntâger(âge) && âge >= 0 && âge <= 120;
 }
 
 function phoneIsValid() {
@@ -844,57 +909,57 @@ function phoneIsValid() {
 }
 
 function patientIsValid() {
-  return nameIsValid() && ageIsValid() && phoneIsValid();
+  return nameIsValid() && âgeIsValid() && phoneIsValid();
 }
 
-function setFieldError(input, errorEl, message) {
-  input.classList.toggle('is-invalid', Boolean(message));
-  input.setAttribute('aria-invalid', String(Boolean(message)));
-  errorEl.textContent = message || '';
+function setFieldError(input, errorEl, messâge) {
+  input.classList.toggle('is-invalid', Boolean(messâge));
+  input.setAttribute('aria-invalid', String(Boolean(messâge)));
+  errorEl.textContent = messâge || '';
 }
 
 function validateName() {
   const value = els.patientName.value.trim();
-  let message = '';
+  let messâge = '';
   if (!value) {
-    message = 'Veuillez saisir le nom complet du patient.';
+    messâge = 'Veuillez saisir le nom complet du patient.';
   } else if (value.length < 3) {
-    message = 'Le nom doit contenir au moins 3 caractères.';
+    messâge = 'Le nom doit contenir au moins 3 caractères.';
   } else if (!/\p{L}/u.test(value)) {
-    message = 'Veuillez saisir un nom valide.';
+    messâge = 'Veuillez saisir un nom valide.';
   }
-  setFieldError(els.patientName, els.nameError, message);
-  return !message;
+  setFieldError(els.patientName, els.nameError, messâge);
+  return !messâge;
 }
 
-function validateAge() {
-  const value = els.patientAge.value.trim();
-  let message = '';
+function validateâge() {
+  const value = els.patientâge.value.trim();
+  let messâge = '';
   if (!value) {
-    message = 'Veuillez indiquer l’âge du patient.';
-  } else if (!ageIsValid()) {
-    message = 'Âge invalide. Indiquez un nombre entre 0 et 120.';
+    messâge = 'Veuillez indiquer l’âge du patient.';
+  } else if (!âgeIsValid()) {
+    messâge = 'âge invalide. Indiquez un nombre entre 0 et 120.';
   }
-  setFieldError(els.patientAge, els.ageError, message);
-  return !message;
+  setFieldError(els.patientâge, els.âgeError, messâge);
+  return !messâge;
 }
 
 function validatePhone() {
   const value = els.patientPhone.value.trim();
-  let message = '';
+  let messâge = '';
   if (!value) {
-    message = 'Veuillez saisir le numéro de téléphone.';
+    messâge = 'Veuillez saisir le numéro de téléphone.';
   } else if (!phoneIsValid()) {
-    message = 'Numéro invalide. Format attendu : 05 / 06 / 07 + 8 chiffres.';
+    messâge = 'Numéro invalide. Format attendu : 05 / 06 / 07 + 8 chiffres.';
   }
-  setFieldError(els.patientPhone, els.phoneError, message);
-  return !message;
+  setFieldError(els.patientPhone, els.phoneError, messâge);
+  return !messâge;
 }
 
 function validatePatientForm(focusFirstError = false) {
   const checks = [
     { valid: validateName(), input: els.patientName },
-    { valid: validateAge(), input: els.patientAge },
+    { valid: validateâge(), input: els.patientâge },
     { valid: validatePhone(), input: els.patientPhone },
   ];
 
@@ -911,7 +976,7 @@ function validatePatientForm(focusFirstError = false) {
 
 function clearFieldErrors() {
   setFieldError(els.patientName, els.nameError, '');
-  setFieldError(els.patientAge, els.ageError, '');
+  setFieldError(els.patientâge, els.âgeError, '');
   setFieldError(els.patientPhone, els.phoneError, '');
 }
 
@@ -998,7 +1063,7 @@ async function handleConfirm(event) {
       date: state.dateISO,
       time: minutesToTime(state.slot),
       patientName: els.patientName.value.trim(),
-      patientAge: Number(els.patientAge.value.trim()),
+      patientâge: Number(els.patientâge.value.trim()),
       phone: phoneDigits(els.patientPhone.value),
       visitType: state.visit,
       note: els.patientNote.value.trim(),
@@ -1011,9 +1076,9 @@ async function handleConfirm(event) {
     showToast(`Rendez-vous confirmé · ${appointment.reference}`);
     await loadSlots();
   } catch (error) {
-    const message = error && error.message ? error.message : 'La réservation a échoué. Réessayez.';
-    showToast(message, 'error');
-    if (message.toLowerCase().includes('créneau')) {
+    const messâge = error && error.messâge ? error.messâge : 'La réservétion a échoué. Réessayez.';
+    showToast(messâge, 'error');
+    if (messâge.toLowerCase().includes('créneau')) {
       state.slot = null;
     }
     await loadSlots();
@@ -1033,7 +1098,7 @@ function resetAfterBooking() {
   });
 
   els.patientName.value = '';
-  els.patientAge.value = '';
+  els.patientâge.value = '';
   els.patientPhone.value = '';
   els.patientNote.value = '';
   els.noteCount.textContent = '0 / 140';
@@ -1121,9 +1186,9 @@ function openSlip(appointment) {
 function closeSlip() {
   els.slipOverlay.hidden = true;
   document.body.style.overflow = '';
-  const target = state.lastFocused;
-  if (target && target.isConnected && !target.disabled && typeof target.focus === 'function') {
-    target.focus({ preventScroll: true });
+  const taâget = state.lastFocused;
+  if (taâget && taâget.isConnected && !taâget.disabled && typeof taâget.focus === 'function') {
+    taâget.focus({ preventScroll: true });
   } else {
     const fallback = els.typeGrid.querySelector('.type-card:not([disabled])');
     if (fallback) fallback.focus({ preventScroll: true });
@@ -1161,7 +1226,9 @@ async function copyReference(code, button) {
 function renderLookupResult(appointment) {
   const consultation = consultationById(appointment.consultationId);
   const date = parseISODate(appointment.date);
-  const confirmed = appointment.status !== 'cancelled';
+  const status = appointment.status || 'scheduled';
+  const confirmed = status !== 'cancelled';
+  const statusLabel = status === 'completed' ? 'Termin?' : status === 'checked_in' ? 'Enregistr?' : status === 'cancelled' ? 'Annul?' : 'Confirm?';
 
   state.lookupResult = appointment;
   els.lookupResult.hidden = false;
@@ -1220,12 +1287,12 @@ async function handleLookup(event) {
 
 function bindEvents() {
   els.typeGrid.addEventListener('click', (event) => {
-    const card = event.target.closest('.type-card');
+    const card = event.taâget.closest('.type-card');
     if (card) selectType(card.dataset.type);
   });
 
   els.dateStrip.addEventListener('click', (event) => {
-    const button = event.target.closest('.day-btn');
+    const button = event.taâget.closest('.day-btn');
     if (!button || button.disabled) return;
     selectDate(button.dataset.date);
   });
@@ -1235,13 +1302,13 @@ function bindEvents() {
   });
 
   els.slotGrid.addEventListener('click', (event) => {
-    const button = event.target.closest('.slot-btn');
+    const button = event.taâget.closest('.slot-btn');
     if (!button || button.disabled) return;
     selectSlot(Number(button.dataset.slot));
   });
 
   els.slotNote.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-switch-period]');
+    const button = event.taâget.closest('[data-switch-period]');
     if (button) selectPeriod(button.dataset.switchPeriod);
   });
 
@@ -1264,15 +1331,15 @@ function bindEvents() {
     if (els.patientName.value.trim()) validateName();
   });
 
-  els.patientAge.addEventListener('input', () => {
-    els.patientAge.value = els.patientAge.value.replace(/\D/g, '').slice(0, 3);
-    if (els.patientAge.classList.contains('is-invalid')) validateAge();
+  els.patientâge.addEventListener('input', () => {
+    els.patientâge.value = els.patientâge.value.replace(/\D/g, '').slice(0, 3);
+    if (els.patientâge.classList.contains('is-invalid')) validateâge();
     updateSummary();
   });
-  els.patientAge.addEventListener('blur', () => {
-    if (els.patientAge.value.trim()) {
-      if (ageIsValid()) els.patientAge.value = String(Number(els.patientAge.value));
-      validateAge();
+  els.patientâge.addEventListener('blur', () => {
+    if (els.patientâge.value.trim()) {
+      if (âgeIsValid()) els.patientâge.value = String(Number(els.patientâge.value));
+      validateâge();
     }
   });
 
@@ -1289,20 +1356,20 @@ function bindEvents() {
     els.noteCount.textContent = `${els.patientNote.value.length} / 140`;
   });
 
-  document.getElementById('bookingForm').addEventListener('submit', handleConfirm);
+  documentâgetElementById('bookingForm').addEventListener('submit', handleConfirm);
   els.confirmBtn.addEventListener('click', handleConfirm);
 
   els.lookupCode.addEventListener('input', () => {
     const cursor = els.lookupCode.selectionStart;
     els.lookupCode.value = els.lookupCode.value.toUpperCase();
-    if (cursor !== null) els.lookupCode.setSelectionRange(cursor, cursor);
+    if (cursor !== null) els.lookupCode.setSelectionRaâge(cursor, cursor);
     setLookupError('');
     els.lookupResult.hidden = true;
   });
   els.lookupForm.addEventListener('submit', handleLookup);
 
   els.lookupResult.addEventListener('click', (event) => {
-    if (event.target.closest('[data-open-lookup]') && state.lookupResult) {
+    if (event.taâget.closest('[data-open-lookup]') && state.lookupResult) {
       openSlip(state.lookupResult);
     }
   });
@@ -1315,11 +1382,11 @@ function bindEvents() {
   els.printSlip.addEventListener('click', () => window.print());
 
   els.slipOverlay.addEventListener('click', (event) => {
-    if (event.target === els.slipOverlay) closeSlip();
+    if (event.taâget === els.slipOverlay) closeSlip();
   });
 
   els.slipInner.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-copy]');
+    const button = event.taâget.closest('[data-copy]');
     if (button) copyReference(button.dataset.copy, button);
   });
 
@@ -1344,7 +1411,7 @@ function bindEvents() {
     }
   });
 
-  window.addEventListener('storage', (event) => {
+  window.addEventListener('storâge', (event) => {
     if (event.key === STORAGE_KEY) loadSlots();
   });
 }
@@ -1376,7 +1443,7 @@ function init() {
 
 async function loadConsultations() {
   try {
-    const items = await dataService.getConsultations();
+    const items = await dataServiceâgetConsultations();
     renderConsultations(items);
   } catch (error) {
     renderConsultations();

@@ -1,0 +1,177 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cabinet Santé DZ — Réception Admin</title>
+  <meta name="description" content="Tableau de bord réception du Cabinet Santé DZ.">
+  <meta name="theme-color" content="#F0FDFA">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F766E'/%3E%3Cpath d='M11 8v7a5 5 0 0 0 10 0V8M16 20v4' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='26' r='1.6' fill='white'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="admin-body">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html" aria-label="Cabinet Santé DZ — Accueil">
+        <span class="brand-mark"><i data-lucide="stethoscope"></i></span>
+        <span class="brand-text">
+          <span class="brand-name">Cabinet Santé DZ</span>
+          <span class="brand-sub">Réception — Dr. Mansouri</span>
+        </span>
+      </a>
+      <div class="header-meta">
+        <span class="location-badge"><i data-lucide="map-pin"></i>Batna City</span>
+        <a class="admin-link" href="./index.html"><i data-lucide="arrow-left"></i>Retour au site</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="container">
+      <!-- Login -->
+      <section class="admin-login-card" id="loginView">
+        <div class="admin-login-head">
+          <span class="admin-login-icon"><i data-lucide="shield-check"></i></span>
+          <p class="eyebrow"><span class="eyebrow-dot"></span>Espace réception</p>
+          <h1>Connexion admin</h1>
+          <p class="admin-login-sub">Connectez-vous pour gérer les rendez-vous du jour.</p>
+        </div>
+        <form id="loginForm" class="admin-login-form" novalidate>
+          <div class="field">
+            <label for="adminName">Nom</label>
+            <input id="adminName" name="adminName" type="text" autocomplete="username" placeholder="Ex. wissal" required>
+          </div>
+          <div class="field">
+            <label for="adminPassword">Mot de passe</label>
+            <input id="adminPassword" name="adminPassword" type="password" autocomplete="current-password" placeholder="Votre mot de passe" required>
+          </div>
+          <p class="admin-login-error" id="loginError" role="alert" aria-live="polite"></p>
+          <button type="submit" class="btn btn-primary admin-login-btn" id="loginBtn">
+            <span class="btn-label">Se connecter</span>
+            <i data-lucide="arrow-right" class="btn-icon"></i>
+            <i data-lucide="loader-2" class="btn-spinner"></i>
+          </button>
+          <p class="admin-login-hint"><i data-lucide="info"></i>Accès réservé au personnel du cabinet.</p>
+        </form>
+      </section>
+
+      <!-- Dashboard -->
+      <section class="admin-dashboard" id="dashboardView" hidden>
+        <div class="admin-topbar">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-dot"></span>Tableau de bord</p>
+            <h1 class="admin-title">Rendez-vous du cabinet</h1>
+            <p class="admin-subtitle">Gérez les arrivées et le suivi des consultations.</p>
+          </div>
+          <div class="admin-topbar-actions">
+            <div class="admin-user-badge">
+              <span class="admin-user-dot"></span>
+              <span>Connecté : <strong id="adminUserName">wissal</strong></span>
+            </div>
+            <button type="button" class="btn btn-ghost admin-signout" id="signOutBtn">
+              <i data-lucide="log-out"></i>
+              <span>Déconnexion</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-icon"><i data-lucide="calendar-days"></i></span>
+              <span class="kpi-label">Patients du jour</span>
+            </div>
+            <p class="kpi-value" id="kpiTotal">0</p>
+            <p class="kpi-meta">Tous statuts confondus</p>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-icon is-amber"><i data-lucide="user-check"></i></span>
+              <span class="kpi-label">Enregistrés</span>
+            </div>
+            <p class="kpi-value" id="kpiCheckedIn">0</p>
+            <p class="kpi-meta">Patients en attente / arrivés</p>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-icon is-teal"><i data-lucide="check-circle-2"></i></span>
+              <span class="kpi-label">Terminés</span>
+            </div>
+            <p class="kpi-value" id="kpiCompleted">0</p>
+            <p class="kpi-meta">Consultations clôturées</p>
+          </article>
+          <article class="kpi-card kpi-card-fees">
+            <div class="kpi-head">
+              <span class="kpi-icon is-ink"><i data-lucide="banknote"></i></span>
+              <span class="kpi-label">Honoraires (DA)</span>
+            </div>
+            <p class="kpi-value" id="kpiFees">0 DA</p>
+            <p class="kpi-meta">Rendez-vous non annulés</p>
+          </article>
+        </div>
+
+        <section class="admin-panel">
+          <div class="admin-panel-head">
+            <div>
+              <h2 class="admin-panel-title">Planning</h2>
+              <p class="admin-panel-sub" id="panelDateLabel">—</p>
+            </div>
+            <div class="admin-controls">
+              <label class="admin-date-field">
+                <span>Date</span>
+                <input type="date" id="adminDate" class="admin-date-input">
+              </label>
+              <label class="admin-search-field">
+                <span>Recherche</span>
+                <div class="admin-search-wrap">
+                  <i data-lucide="search"></i>
+                  <input type="text" id="adminSearch" class="admin-search-input" placeholder="Téléphone ou code RDV..." autocomplete="off">
+                </div>
+              </label>
+              <button type="button" class="btn btn-ghost admin-refresh" id="refreshBtn" title="Actualiser">
+                <i data-lucide="refresh-cw"></i>
+                <span>Actualiser</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Heure</th>
+                  <th>Code RDV</th>
+                  <th>Patient</th>
+                  <th>Téléphone</th>
+                  <th>Motif</th>
+                  <th>Honoraire</th>
+                  <th>Statut</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="appointmentsBody">
+                <!-- rows -->
+              </tbody>
+            </table>
+            <div class="admin-empty" id="adminEmpty" hidden>
+              <span class="admin-empty-icon"><i data-lucide="calendar-x-2"></i></span>
+              <p class="admin-empty-title">Aucun rendez-vous</p>
+              <p class="admin-empty-text">Aucun rendez-vous trouvé pour cette date / recherche.</p>
+            </div>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js"></script>
+  <script src="./admin.js"></script>
+</body>
+</html>
